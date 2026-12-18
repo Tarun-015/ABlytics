@@ -3,11 +3,11 @@ from pathlib import Path
 
 from config.settings import APP_NAME
 
-from pages.home import show_home
-from pages.configuration import show_configuration
-from pages.dashboard import show_dashboard
-from pages.analytics import show_analytics
-from pages.documentation import show_documentation
+from views.home import show_home
+from views.configuration import show_configuration
+from views.dashboard import show_dashboard
+from views.analytics import show_analytics
+from views.documentation import show_documentation
 
 
 st.set_page_config(
@@ -22,7 +22,7 @@ st.set_page_config(
 # CSS
 # =========================================================
 
-css_path = Path("assets/style.css")
+css_path = Path(__file__).resolve().parent / "assets" / "style.css"
 
 if css_path.exists():
 

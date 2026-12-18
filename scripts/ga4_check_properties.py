@@ -1,3 +1,4 @@
+"""Manual check against a live GA4 property (needs credentials.json). Run: python -m scripts.ga4_check_properties — not part of the test suite."""
 from ga4.auth import get_credentials
 from ga4.client import GA4Client
 

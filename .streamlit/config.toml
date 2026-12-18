@@ -1,0 +1,12 @@
+# assets/style.css is a light design; lock the theme so users whose OS is in
+# dark mode don't get dark Streamlit widgets (black inputs) on light cards.
+[theme]
+base = "light"
+primaryColor = "#2563eb"
+backgroundColor = "#f8fafc"
+secondaryBackgroundColor = "#f1f5f9"
+textColor = "#0f172a"
+
+[client]
+showSidebarNavigation = false
+toolbarMode = "minimal"

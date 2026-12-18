@@ -1,3 +1,4 @@
+"""Manual check against a live GA4 property (needs credentials.json). Run: python -m scripts.ga4_check_parser — not part of the test suite."""
 from ga4.auth import get_credentials
 from ga4.fetcher import GA4Fetcher
 from ga4.parser import GA4Parser
@@ -27,7 +28,7 @@ response = fetcher.run_report(
     metrics=[
         "sessions",
         "totalUsers",
-        "conversions"
+        "keyEvents"
     ]
 )
 
@@ -36,8 +37,8 @@ variant = parser.build_variant_data(
     response=response,
     metric_names=[
         "sessions",
-        "users",
-        "conversions"
+        "totalUsers",
+        "keyEvents"
     ]
 )
 

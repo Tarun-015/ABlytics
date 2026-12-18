@@ -27,7 +27,7 @@ def show_dashboard(app):
 
     if not results:
         st.info("No analysis results are available yet.")
-        if st.button("← Back to Home", use_container_width=True):
+        if st.button("← Back to Home", width="stretch", key="dashboard_back_home"):
             app["page"] = "home"
             st.rerun()
         show_footer()
@@ -73,11 +73,13 @@ def show_dashboard(app):
 
     st.divider()
 
-    if st.button("← New Analysis", use_container_width=True):
+    if st.button("← New Analysis", width="stretch", key="dashboard_new_analysis"):
         app["page"] = "home"
         app["results"] = None
         app["dataset"] = None
         app["mode"] = None
+        app.pop("historical_variants", None)
+        app.pop("true_ab_variants", None)
         st.rerun()
 
     show_footer()

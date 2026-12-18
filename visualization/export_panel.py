@@ -17,7 +17,7 @@ def show_export_panel(results: dict):
             data=export_csv(results["comparison"]),
             file_name="ablytics_comparison.csv",
             mime="text/csv",
-            use_container_width=True,
+            width="stretch",
         )
     with c2:
         st.download_button(
@@ -25,7 +25,7 @@ def show_export_panel(results: dict):
             data=export_json(results),
             file_name="ablytics_results.json",
             mime="application/json",
-            use_container_width=True,
+            width="stretch",
         )
     with c3:
         st.download_button(
@@ -33,5 +33,5 @@ def show_export_panel(results: dict):
             data=export_pdf(dataset.project_name, results["statistics"], results["comparison"]),
             file_name="ablytics_report.pdf",
             mime="application/pdf",
-            use_container_width=True,
+            width="stretch",
         )
