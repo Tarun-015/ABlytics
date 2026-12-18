@@ -100,7 +100,7 @@ def experiment_configuration(app) -> StandardDataset:
     if st.button("Fetch Experiment Data", width="stretch", disabled=not can_fetch, key="true_ab_fetch"):
         try:
             with st.spinner("Fetching GA4 experiment data..."):
-                credentials = app.get("ga4_credentials") or get_credentials()
+                credentials = app.get("ga4_credentials") or get_credentials(app.get("ga4_web_credentials"))
                 fetcher = GA4Fetcher(credentials=credentials, property_id=property_id)
                 response, metric_names = fetcher.run_standard_report(
                     start_date.isoformat(), end_date.isoformat(), dimensions=[variant_dimension]

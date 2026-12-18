@@ -14,7 +14,8 @@ def _show_variant_summary(title: str, variant: VariantData):
     c1, c2, c3 = st.columns(3)
     c1.metric("Sessions", f"{variant.sessions:,}")
     c2.metric("Users", f"{variant.users:,}")
-    c3.metric("Key events", f"{variant.conversions:,}")
+    c3.metric("Converting users", f"{variant.conversions:,}",
+              help=f"Users with at least one key event ({variant.key_events:,} key events in total).")
 
 
 def historical_configuration(app) -> StandardDataset:
@@ -90,7 +91,7 @@ def historical_configuration(app) -> StandardDataset:
         try:
             with st.spinner("Fetching GA4 data..."):
 
-                credentials = app.get("ga4_credentials") or get_credentials()
+                credentials = app.get("ga4_credentials") or get_credentials(app.get("ga4_web_credentials"))
                 fetcher = GA4Fetcher(credentials=credentials, property_id=property_id)
                 parser = GA4Parser()
 

@@ -111,14 +111,16 @@ class GA4Parser:
         data.users = int(values.get("totalUsers", 0))
         data.new_users = int(values.get("newUsers", 0))
 
-        # GA4 renamed "conversions" to "keyEvents" (2024); accept either.
-        data.conversions = int(
-            values.get("keyEvents", values.get("conversions", 0))
-        )
+        # Total key events (GA4 renamed "conversions" to "keyEvents" in 2024).
+        # Event counts, not users: shown for context, never tested.
+        data.key_events = int(values.get("keyEvents", values.get("conversions", 0)))
 
-        # Conversion Rate is conversions / visitors; GA4 has no "visitors",
-        # so users is the population the rate is measured against.
+        # Conversion Rate = converting users / users, a true binomial
+        # proportion. GA4 gives the share of users with a key event
+        # (userKeyEventRate, 0-1); multiply back to a count of users.
+        user_rate = values.get("userKeyEventRate", values.get("userConversionRate"))
         data.visitors = data.users
+        data.conversions = int(round(data.users * user_rate)) if user_rate is not None else 0
 
         data.revenue = float(values.get("totalRevenue", 0))
         data.session_duration = float(values.get("averageSessionDuration", 0))
