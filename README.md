@@ -141,8 +141,8 @@ ABlytics/
 │   ├── fetcher.py
 │   └── parser.py
 │
-├── pages/
-│   ├── home.py
+├── views/            # page renderers (not named pages/: Streamlit would
+│   ├── home.py       #   auto-register that folder as blank sidebar pages)
 │   ├── configuration.py
 │   └── dashboard.py
 │
@@ -162,7 +162,9 @@ ABlytics/
 │   ├── funnel_chart.py
 │   └── export_panel.py
 │
-├── tests/
+├── scripts/          # manual checks against a live GA4 property
+│
+├── tests/            # pytest: stats engine, validation, GA4 parser, website smoke tests
 │
 └── assets/
     └── style.css
@@ -340,6 +342,15 @@ streamlit run app.py
 ```
 
 The application will open in your browser.
+
+## 5. Run the tests
+
+```powershell
+pytest
+```
+
+The same suite runs in GitHub Actions on every push and pull request
+(`.github/workflows/ci.yml`). It needs no Google credentials: GA4 is mocked.
 
 ---
 

@@ -21,4 +21,4 @@ def show_comparison_table(comparison: list[dict]):
             "Direction": "Improved" if row["improved"] else ("Declined" if row["improved"] is False else "—"),
         })
 
-    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)

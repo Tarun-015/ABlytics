@@ -6,7 +6,7 @@ def primary_button(label, key=None):
         label,
         key=key,
         type="primary",
-        use_container_width=True,
+        width="stretch",
     )
 
 
@@ -15,5 +15,5 @@ def secondary_button(label, key=None):
         label,
         key=key,
         type="secondary",
-        use_container_width=True,
+        width="stretch",
     )
