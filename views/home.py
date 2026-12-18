@@ -5,6 +5,8 @@ from components.hero import show_hero
 from components.cards import analysis_card, stat_card
 from components.buttons import primary_button
 from components.footer import show_footer
+from database.repository import delete_analysis, history_enabled, list_recent, load_dataset
+from engine.analysis_engine import AnalysisEngine
 
 
 def show_home(app):
@@ -141,4 +143,50 @@ def show_home(app):
     with m4:
         stat_card("Report Types", "3")
 
+    _show_recent_analyses(app)
+
     show_footer()
+
+
+MODE_NAMES = {"manual": "Manual A/B", "historical": "Historical", "true_ab": "True A/B"}
+
+
+def _show_recent_analyses(app):
+
+    if not history_enabled():
+        return
+
+    try:
+        recent = list_recent(limit=10)
+    except Exception as e:
+        st.caption(f"Saved analyses are unavailable: {e}")
+        return
+
+    if not recent:
+        return
+
+    st.write("")
+    st.markdown('<div class="ab-section-title">Recent analyses</div>', unsafe_allow_html=True)
+
+    for item in recent:
+        with st.container(border=True):
+            c1, c2, c3 = st.columns([5, 1, 1])
+            with c1:
+                st.markdown(f"**{item['project_name']}** · {MODE_NAMES.get(item['mode'], item['mode'])}")
+                when = item["created_at"].strftime("%d %b %Y, %H:%M") if item["created_at"] else ""
+                st.caption(f"{', '.join(item['metrics'])} — {item['verdict'] or 'No verdict'} · {when} UTC")
+            with c2:
+                if st.button("Open", key=f"history_open_{item['id']}", width="stretch"):
+                    dataset = load_dataset(item["id"])
+                    if dataset is None:
+                        st.error("That analysis no longer exists.")
+                        return
+                    app["dataset"] = dataset
+                    app["results"] = AnalysisEngine(dataset).run()
+                    app["project_name"] = dataset.project_name
+                    app["page"] = "dashboard"
+                    st.rerun()
+            with c3:
+                if st.button("Delete", key=f"history_delete_{item['id']}", width="stretch"):
+                    delete_analysis(item["id"])
+                    st.rerun()
