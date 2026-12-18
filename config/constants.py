@@ -153,3 +153,14 @@ SIGNIFICANCE_ELIGIBLE_METRICS = [m for m, s in METRIC_SPECS.items() if s.support
 DEFAULT_ALPHA = 0.05
 DEFAULT_CONFIDENCE_LEVEL = 0.95
 DEFAULT_TARGET_POWER = 0.80
+
+# Metrics that can be populated from a GA4 report (GA4 has no click /
+# impression counts and no per-variant funnel here, so CTR and the funnel
+# metrics are Manual-mode only).
+GA4_SUPPORTED_METRICS = [
+    "Conversion Rate",
+    "Bounce Rate",
+    "New User Rate",
+    "Revenue Per Session",
+    "Average Session Duration",
+]

@@ -14,7 +14,7 @@ def show_navbar():
         if st.button(
             "Analytics",
             key="nav_analytics",
-            use_container_width=True,
+            width="stretch",
         ):
             st.session_state.app["page"] = "analytics"
             st.rerun()
@@ -23,7 +23,7 @@ def show_navbar():
         if st.button(
             "Documentation",
             key="nav_documentation",
-            use_container_width=True,
+            width="stretch",
         ):
             st.session_state.app["page"] = "documentation"
             st.rerun()
