@@ -6,6 +6,7 @@ from experiments.true_ab import experiment_configuration
 
 from validation.validator import validate_dataset
 
+from components.navbar import show_navbar
 from components.hero import show_hero
 from components.alerts import info, error
 from components.footer import show_footer
@@ -15,7 +16,22 @@ from components.google_connection import connect_google_analytics
 from components.property_selector import show_property_selector
 
 
+MODE_LABELS = {
+    "manual": "Manual A/B",
+    "historical": "Historical Comparison",
+    "experiment": "True A/B Experiment",
+}
+
+
+def _go_home(app):
+    app["page"] = "home"
+    app["mode"] = None
+    st.rerun()
+
+
 def show_configuration(app):
+
+    show_navbar()
 
     show_hero(
         "Experiment Configuration",
@@ -23,28 +39,21 @@ def show_configuration(app):
     )
 
     info(
-        f"Project: {app['project_name'] or 'Not specified'}"
-    )
-
-    info(
-        f"Analysis Mode: {app['mode']}"
+        f"Project: {app['project_name'] or 'Not specified'}  ·  "
+        f"Analysis Mode: {MODE_LABELS.get(app['mode'], app['mode'])}"
     )
 
     # =========================================================
-    # GA4 CONNECTION
+    # GA4 CONNECTION (only for GA4-backed modes)
     # =========================================================
-
-    properties = None
 
     if app["mode"] in ["historical", "experiment"]:
 
-        properties = connect_google_analytics()
+        properties = connect_google_analytics(app)
 
         if properties:
 
-            selected_property = show_property_selector(
-                properties
-            )
+            selected_property = show_property_selector(properties)
 
             if selected_property:
                 app["ga4"] = selected_property
@@ -54,25 +63,19 @@ def show_configuration(app):
     # =========================================================
 
     if app["mode"] == "manual":
-
         dataset = manual_configuration()
 
     elif app["mode"] == "historical":
-
         dataset = historical_configuration(app)
 
     elif app["mode"] == "experiment":
-
         dataset = experiment_configuration(app)
 
     else:
-
         st.error("Unknown analysis mode.")
+        if st.button("← Back to Home", key="config_unknown_back"):
+            _go_home(app)
         return
-
-    # =========================================================
-    # PROJECT INFORMATION
-    # =========================================================
 
     dataset.project_name = app["project_name"]
 
@@ -84,68 +87,35 @@ def show_configuration(app):
 
     col1, col2 = st.columns(2)
 
-    with col1:
+    run_clicked = col1.button(
+        "Run Analysis",
+        type="primary",
+        width="stretch",
+        key="config_run",
+    )
 
-        if st.button(
-            "Run Analysis",
-            type="primary",
-            use_container_width=True,
-        ):
+    if col2.button("← Back", width="stretch", key="config_back"):
+        _go_home(app)
 
-            # -------------------------------------------------
-            # Validate dataset
-            # -------------------------------------------------
+    if run_clicked:
 
-            is_valid, errors = validate_dataset(dataset)
+        is_valid, errors = validate_dataset(dataset)
 
-            if not is_valid:
+        if not is_valid:
+            for message in errors:
+                error(message)
 
-                for message in errors:
-                    error(message)
-
-                return
-
-            # -------------------------------------------------
-            # Run analysis
-            # -------------------------------------------------
-
+        else:
             try:
+                result = AnalysisEngine(dataset).run()
 
-                engine = AnalysisEngine(dataset)
+            except Exception as exc:
+                error(f"Analysis failed: {exc}")
 
-                result = engine.run()
-
+            else:
                 app["dataset"] = dataset
                 app["results"] = result
                 app["page"] = "dashboard"
-
                 st.rerun()
-
-            except Exception as exc:
-
-                error(
-                    f"Analysis failed: {exc}"
-                )
-                
-            if st.button(
-                    "Back",
-                    use_container_width=True,
-                ):
-                    app["page"] = "home"
-                    st.rerun()
-
-    with col2:
-
-        if st.button(
-            "Back",
-            use_container_width=True,
-        ):
-
-            st.session_state["page"] = "home"
-            st.rerun()
-
-    # =========================================================
-    # FOOTER
-    # =========================================================
 
     show_footer()

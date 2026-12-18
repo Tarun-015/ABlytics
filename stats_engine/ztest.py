@@ -38,6 +38,10 @@ def two_proportion_ztest(
         return {"z_stat": None, "p_value": None, "significant": None,
                 "error": "Both variants need at least 1 trial (visitor/impression/session)."}
 
+    if not (0 <= successes_a <= trials_a and 0 <= successes_b <= trials_b):
+        return {"z_stat": None, "p_value": None, "significant": None,
+                "error": "Successes must be between 0 and the number of trials for each variant."}
+
     p_a = successes_a / trials_a
     p_b = successes_b / trials_b
 

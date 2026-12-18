@@ -91,67 +91,56 @@ class GA4Parser:
     # GA4 → VariantData
     # =================================================
 
+    @staticmethod
+    def _row_values(row, metric_names: list[str]) -> dict[str, float]:
+        values = {}
+        for index, metric_name in enumerate(metric_names):
+            try:
+                values[metric_name] = float(row.metric_values[index].value)
+            except (ValueError, TypeError, IndexError):
+                values[metric_name] = 0.0
+        return values
+
+    @staticmethod
+    def values_to_variant(values: dict[str, float]) -> VariantData:
+        """Map GA4 metric names onto the StandardDataset field names."""
+
+        data = VariantData()
+
+        data.sessions = int(values.get("sessions", 0))
+        data.users = int(values.get("totalUsers", 0))
+        data.new_users = int(values.get("newUsers", 0))
+
+        # GA4 renamed "conversions" to "keyEvents" (2024); accept either.
+        data.conversions = int(
+            values.get("keyEvents", values.get("conversions", 0))
+        )
+
+        # Conversion Rate is conversions / visitors; GA4 has no "visitors",
+        # so users is the population the rate is measured against.
+        data.visitors = data.users
+
+        data.revenue = float(values.get("totalRevenue", 0))
+        data.session_duration = float(values.get("averageSessionDuration", 0))
+
+        # GA4 returns bounceRate as a 0-1 fraction of sessions.
+        data.bounces = int(round(data.sessions * float(values.get("bounceRate", 0))))
+
+        return data
+
     def build_variant_data(
         self,
         response,
         metric_names: list[str]
     ) -> VariantData:
-
-        """
-        Convert one aggregated GA4 response into VariantData.
-        """
-
-        data = VariantData()
+        """Convert one aggregated (dimensionless) GA4 response into VariantData."""
 
         if not response.rows:
-            return data
+            return VariantData()
 
-        row = response.rows[0]
-
-        values = {}
-
-        for index, metric_name in enumerate(metric_names):
-
-            raw_value = row.metric_values[index].value
-
-            try:
-                values[metric_name] = float(raw_value)
-            except (ValueError, TypeError):
-                values[metric_name] = 0
-
-        data.sessions = int(
-            values.get("sessions", 0)
+        return self.values_to_variant(
+            self._row_values(response.rows[0], metric_names)
         )
-
-        data.users = int(
-            values.get("totalUsers", 0)
-        )
-
-        data.new_users = int(
-            values.get("newUsers", 0)
-        )
-
-        data.conversions = int(
-            values.get("conversions", 0)
-        )
-
-        data.revenue = float(
-            values.get("totalRevenue", 0)
-        )
-
-        data.session_duration = float(
-            values.get("averageSessionDuration", 0)
-        )
-
-        bounce_rate = float(
-            values.get("bounceRate", 0)
-        )
-
-        data.bounces = int(
-            data.sessions * bounce_rate
-        )
-
-        return data
 
     # =================================================
     # GA4 → A/B VariantData
@@ -164,73 +153,19 @@ class GA4Parser:
         variant_b_label: str,
         metric_names: list[str]
     ) -> tuple[VariantData, VariantData]:
-
         """
-        Convert a GA4 dimension-based report into
-        Variant A and Variant B.
+        Convert a GA4 report split by one variant dimension into
+        Variant A and Variant B. Returns (None, None) entries for a
+        variant label that has no matching row, so callers can tell
+        "missing" apart from "zero traffic".
         """
 
-        variant_a = VariantData()
-        variant_b = VariantData()
-
+        found = {}
         for row in response.rows:
-
             if not row.dimension_values:
                 continue
-
-            variant_name = row.dimension_values[0].value
-
-            values = {}
-
-            for index, metric_name in enumerate(metric_names):
-
-                raw_value = row.metric_values[index].value
-
-                try:
-                    values[metric_name] = float(raw_value)
-                except (ValueError, TypeError):
-                    values[metric_name] = 0
-
-            data = VariantData()
-
-            data.sessions = int(
-                values.get("sessions", 0)
+            found[row.dimension_values[0].value.strip()] = self.values_to_variant(
+                self._row_values(row, metric_names)
             )
 
-            data.users = int(
-                values.get("totalUsers", 0)
-            )
-
-            data.new_users = int(
-                values.get("newUsers", 0)
-            )
-
-            data.conversions = int(
-                values.get("conversions", 0)
-            )
-
-            data.revenue = float(
-                values.get("totalRevenue", 0)
-            )
-
-            data.session_duration = float(
-                values.get("averageSessionDuration", 0)
-            )
-
-            bounce_rate = float(
-                values.get("bounceRate", 0)
-            )
-
-            data.bounces = int(
-                data.sessions * bounce_rate
-            )
-
-            if variant_name == variant_a_label:
-
-                variant_a = data
-
-            elif variant_name == variant_b_label:
-
-                variant_b = data
-
-        return variant_a, variant_b
+        return found.get(variant_a_label.strip()), found.get(variant_b_label.strip())
