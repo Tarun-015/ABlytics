@@ -10,16 +10,28 @@ from google.oauth2.credentials import Credentials
 
 
 # Metrics ABlytics needs from GA4 to populate a VariantData.
-# "keyEvents" replaced the deprecated "conversions" metric in 2024.
+#
+# Conversion Rate must be a true proportion (converting users / users) for
+# the two-proportion z-test to be valid. "keyEvents" counts EVENTS, so one
+# user converting three times counts three times. "userKeyEventRate" is the
+# share of users who triggered a key event, which is exactly the
+# proportion we need; keyEvents is kept for display only.
 STANDARD_METRICS = [
     "sessions",
     "totalUsers",
     "newUsers",
     "keyEvents",
+    "userKeyEventRate",
     "bounceRate",
     "averageSessionDuration",
     "totalRevenue",
 ]
+
+# Pre-2024 names for properties/APIs that reject the key-event metrics.
+LEGACY_METRIC_NAMES = {
+    "keyEvents": "conversions",
+    "userKeyEventRate": "userConversionRate",
+}
 
 
 class GA4Fetcher:
@@ -69,5 +81,5 @@ class GA4Fetcher:
         try:
             return self.run_report(start_date, end_date, dimensions, metrics), metrics
         except InvalidArgument:
-            metrics = ["conversions" if m == "keyEvents" else m for m in metrics]
+            metrics = [LEGACY_METRIC_NAMES.get(m, m) for m in metrics]
             return self.run_report(start_date, end_date, dimensions, metrics), metrics

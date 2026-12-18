@@ -51,6 +51,7 @@ METRIC_SPECS: dict[str, MetricSpec] = {
         kind="ratio",
         numerator="conversions", denominator="visitors",
         numerator_label="Conversions", denominator_label="Visitors",
+        # In GA4 modes: users with >=1 key event / total users.
         is_percentage=True, higher_is_better=True,
         supports_significance_test=True,
         description="Share of visitors who completed the target action.",

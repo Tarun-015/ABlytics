@@ -2,6 +2,7 @@ import streamlit as st
 from pathlib import Path
 
 from config.settings import APP_NAME
+from components.google_connection import handle_oauth_callback
 
 from views.home import show_home
 from views.configuration import show_configuration
@@ -53,6 +54,14 @@ if "app" not in st.session_state:
 
 
 app = st.session_state.app
+
+
+# =========================================================
+# GOOGLE SIGN-IN CALLBACK (web OAuth on the deployed app)
+# Google redirects back to the app URL with ?code=...&state=...
+# =========================================================
+
+handle_oauth_callback(app)
 
 
 # =========================================================
