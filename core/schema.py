@@ -42,6 +42,7 @@ class VariantData:
     users: int = 0
     new_users: int = 0
     session_duration: float = 0.0
+    key_events: int = 0  # GA4 total key events (display only; not a proportion)
 
     def get(self, field_name: str, default=0):
         return getattr(self, field_name, default)
@@ -80,8 +81,12 @@ class StandardDataset:
             project_name=d.get("project_name", ""),
             variant_a_label=d.get("variant_a_label", "Variant A"),
             variant_b_label=d.get("variant_b_label", "Variant B"),
-            meta={k: v for k, v in d.items() if k not in {
-                "source", "selected_metrics", "variant_a", "variant_b",
-                "funnel_steps", "project_name", "variant_a_label", "variant_b_label",
-            }},
+            meta={
+                **(d.get("meta") or {}),
+                **{k: v for k, v in d.items() if k not in {
+                    "source", "selected_metrics", "variant_a", "variant_b",
+                    "funnel_steps", "project_name", "variant_a_label", "variant_b_label",
+                    "meta",
+                }},
+            },
         )

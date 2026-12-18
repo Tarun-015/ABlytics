@@ -12,6 +12,7 @@ from components.alerts import info, error
 from components.footer import show_footer
 
 from engine.analysis_engine import AnalysisEngine
+from database.repository import history_enabled, save_analysis
 from components.google_connection import connect_google_analytics
 from components.property_selector import show_property_selector
 
@@ -116,6 +117,13 @@ def show_configuration(app):
                 app["dataset"] = dataset
                 app["results"] = result
                 app["page"] = "dashboard"
+
+                if history_enabled():
+                    try:
+                        save_analysis(dataset, result)
+                    except Exception:
+                        pass  # history is a convenience; never block the result
+
                 st.rerun()
 
     show_footer()

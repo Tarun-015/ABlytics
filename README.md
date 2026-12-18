@@ -354,6 +354,47 @@ The same suite runs in GitHub Actions on every push and pull request
 
 ---
 
+# 🔌 Connecting Google Analytics
+
+The Historical and True A/B modes read from GA4. Pick one setup; the app
+detects which one is configured. A template is in
+`.streamlit/secrets.toml.example`.
+
+| Setup | Best for | What you configure |
+|---|---|---|
+| **Web sign-in** | The deployed app, each visitor uses their own Google account | `[google_oauth]` secret with a **Web application** OAuth client whose authorized redirect URI is exactly your app URL |
+| **Service account** | The deployed app, always reading your own properties | `[gcp_service_account]` secret, and add its email as a Viewer in GA4 |
+| **Desktop OAuth** | Running locally | `credentials.json` (Desktop app OAuth client) in the project root |
+
+Both clients need the **Google Analytics Data API** and **Google Analytics
+Admin API** enabled in the same Google Cloud project.
+
+**Web sign-in and Google's consent screen.** `analytics.readonly` is a
+sensitive scope. While the OAuth consent screen is in *Testing*, only the
+test users you list can sign in, and their sign-ins expire after 7 days.
+Opening it to anyone requires Google's app verification.
+
+**Conversion Rate from GA4** is *users with at least one key event ÷ total
+users* (GA4's `userKeyEventRate`), a true proportion, so the z-test is
+valid. Raw key-event counts are shown for context only: one user can
+trigger many events, so they can't be tested as a proportion.
+
+# 🗂️ Saved analyses
+
+Each completed analysis is saved (configuration and inputs) and listed on
+the home page under *Recent analyses*, where it can be reopened or deleted.
+Results are recomputed when reopened.
+
+History is **on automatically when you run the app on localhost** and **off
+on deployments**, because a single shared database would show every visitor
+everyone else's experiments. Turn it on with `save_history = true` under
+`[database]` in secrets, or the `ABLYTICS_SAVE_HISTORY=1` environment
+variable. Streamlit Community Cloud wipes local files on restart; for
+history that survives restarts, set `ABLYTICS_DATABASE_URL` to a hosted
+database (for example Postgres, plus its driver in `requirements.txt`).
+
+---
+
 # 🧪 Manual A/B Example
 
 Manual analysis does not require a live website or GA4 data.

@@ -9,23 +9,44 @@ def _row(dims, values):
               metric_values=[NS(value=str(v)) for v in values])
 
 
-VALUES = {"sessions": 1000, "totalUsers": 800, "newUsers": 300, "keyEvents": 40,
-          "bounceRate": 0.42, "averageSessionDuration": 95.5, "totalRevenue": 1234.5}
+VALUES = {"sessions": 1000, "totalUsers": 800, "newUsers": 300, "keyEvents": 140,
+          "userKeyEventRate": 0.05, "bounceRate": 0.42, "averageSessionDuration": 95.5,
+          "totalRevenue": 1234.5}
 
 
 def test_build_variant_data_maps_ga4_names():
     resp = NS(rows=[_row([], [VALUES[m] for m in STANDARD_METRICS])])
     v = GA4Parser().build_variant_data(resp, STANDARD_METRICS)
-    assert (v.sessions, v.users, v.new_users, v.conversions) == (1000, 800, 300, 40)
-    assert v.visitors == 800          # Conversion Rate denominator is populated
+    assert (v.sessions, v.users, v.new_users) == (1000, 800, 300)
+    # Conversion Rate uses converting USERS (5% of 800), not the 140 key events,
+    # so it is a valid proportion even when users convert more than once.
+    assert v.conversions == 40
+    assert v.key_events == 140
+    assert v.visitors == 800
     assert v.bounces == 420
     assert v.revenue == 1234.5
 
 
-def test_legacy_conversions_metric_name_still_works():
-    names = ["conversions" if m == "keyEvents" else m for m in STANDARD_METRICS]
-    resp = NS(rows=[_row([], [VALUES.get(m, 40) for m in names])])
-    assert GA4Parser().build_variant_data(resp, names).conversions == 40
+def test_legacy_metric_names_still_work():
+    legacy = {"keyEvents": "conversions", "userKeyEventRate": "userConversionRate"}
+    names = [legacy.get(m, m) for m in STANDARD_METRICS]
+    inverse = {v: k for k, v in legacy.items()}
+    resp = NS(rows=[_row([], [VALUES[inverse.get(m, m)] for m in names])])
+    v = GA4Parser().build_variant_data(resp, names)
+    assert (v.conversions, v.key_events) == (40, 140)
+
+
+def test_conversion_rate_never_exceeds_100_percent_with_repeat_converters():
+    from core.schema import StandardDataset
+    from validation.validator import validate_dataset
+    vals = dict(VALUES, keyEvents=5000, userKeyEventRate=0.3)  # more events than users
+    resp = NS(rows=[_row([], [vals[m] for m in STANDARD_METRICS])])
+    v = GA4Parser().build_variant_data(resp, STANDARD_METRICS)
+    ds = StandardDataset(source="historical", selected_metrics=["Conversion Rate"],
+                         variant_a=v, variant_b=v,
+                         meta={"period_a": {"start": 1, "end": 2},
+                               "period_b": {"start": 1, "end": 2}, "data_fetched": True})
+    assert validate_dataset(ds) == (True, [])
 
 
 def test_rows_split_by_variant_and_missing_variant_is_none():
